@@ -1,0 +1,23 @@
+[
+  {"word":"apple","x":10,"y":2,"z":0,"user":false},
+  {"word":"banana","x":11,"y":1,"z":1,"user":false},
+  {"word":"orange","x":9,"y":3,"z":-1,"user":false},
+  {"word":"fruit","x":10,"y":1.5,"z":0.5,"user":false},
+
+  {"word":"dog","x":-10,"y":0,"z":1,"user":false},
+  {"word":"cat","x":-11,"y":1,"z":-1,"user":false},
+  {"word":"animal","x":-9,"y":-1,"z":0,"user":false},
+
+  {"word":"car","x":0,"y":10,"z":1,"user":false},
+  {"word":"bus","x":1,"y":11,"z":-1,"user":false},
+  {"word":"train","x":-1,"y":9,"z":0,"user":false},
+  {"word":"vehicle","x":0.5,"y":10.5,"z":0.5,"user":false},
+
+  {"word":"physics","x":0,"y":-10,"z":1,"user":false},
+  {"word":"chemistry","x":1,"y":-11,"z":-1,"user":false},
+  {"word":"biology","x":-1,"y":-9,"z":0,"user":false},
+  {"word":"science","x":0.5,"y":-10.5,"z":0.5,"user":false},
+
+  {"word":"myword1","x":3,"y":3,"z":3,"user":true},
+  {"word":"myword2","x":-3,"y":-3,"z":-3,"user":true}
+]

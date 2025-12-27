@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Word Cluster Explorer</title>
+    <style>
+        body { margin: 0; background: #111; color: white; font-family: sans-serif; overflow: hidden; }
+        #ui { position: absolute; top: 10px; left: 10px; z-index: 100; background: rgba(0,0,0,0.8); padding: 10px; border: 1px solid #444; border-radius: 8px; }
+        #status { position: absolute; bottom: 10px; left: 10px; color: lime; font-size: 12px; z-index: 100; }
+        .label {
+            color: white; font-family: sans-serif; padding: 2px 6px;
+            background: rgba(0, 0, 0, 0.7); border-radius: 4px;
+            font-size: 12px; pointer-events: none; border: 1px solid #555;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+</head>
+<body>
+
+<div id="status">Status: Initializing...</div>
+
+<div id="ui">
+    <input id="wordInput" placeholder="Enter word..."/>
+    <button onclick="addNewWord()">Add</button>
+</div>
+
+<script>
+    const status = document.getElementById('status');
+    let scene, camera, renderer, labelRenderer, controls;
+    let sphereMeshes = [];
+    let animationData = [];
+    let currentFrame = 0;
+    const clusterColors = [0x0088ff, 0xffaa00, 0xff4444, 0x44ff44, 0xcc44ff];
+
+    try {
+        // --- 1. Basic Scene Setup ---
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111111);
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 50);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        labelRenderer = new THREE.CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+        
+        const grid = new THREE.GridHelper(100, 50, 0x333333, 0x222222);
+        grid.rotation.x = Math.PI / 2; // Flip grid to match 2D PCA plane
+        scene.add(grid);
+
+        // --- 2. Animation Logic ---
+        function initSpheres(firstFrame) {
+            firstFrame.words.forEach((word, i) => {
+                const pos = firstFrame.positions[i];
+                const cluster = firstFrame.clusters[i];
+                
+                const geo = new THREE.SphereGeometry(0.8, 32, 32);
+                const mat = new THREE.MeshStandardMaterial({ color: clusterColors[cluster % clusterColors.length] });
+                const mesh = new THREE.Mesh(geo, mat);
+                
+                // Scale PCA coordinates (0-1 range is too small)
+                mesh.position.set(pos[0] * 20, pos[1] * 20, 0);
+                
+                // Add Label
+                const div = document.createElement('div');
+                div.className = 'label';
+                div.textContent = word;
+                const label = new THREE.CSS2DObject(div);
+                label.position.set(0, 1.2, 0);
+                mesh.add(label);
+
+                scene.add(mesh);
+                sphereMeshes.push(mesh);
+            });
+        }
+
+        function updateAnimation() {
+            if (animationData.length === 0) return;
+
+            currentFrame = (currentFrame + 1) % animationData.length;
+            const frame = animationData[currentFrame];
+
+            frame.positions.forEach((pos, i) => {
+                if (sphereMeshes[i]) {
+                    // Smoothly move to next position
+                    const targetX = pos[0] * 20;
+                    const targetY = pos[1] * 20;
+                    const targetZ = pos[2] * 20;
+                    
+                    // Simple lerp (Linear Interpolation) for smoothness
+                    sphereMeshes[i].position.x += (targetX - sphereMeshes[i].position.x) * 0.1;
+                    sphereMeshes[i].position.y += (targetY - sphereMeshes[i].position.y) * 0.1;
+                    sphereMeshes[i].position.z += (targetZ - sphereMeshes[i].position.z) * 0.1;
+                }
+            });
+            
+            status.innerText = `Status: Playing Frame ${currentFrame}/${animationData.length}`;
+        }
+
+        // --- 3. Load Data ---
+        animate_file = "animation2.json";
+        fetch(animate_file)
+            .then(r => r.json())
+            .then(data => {
+                animationData = data;
+                initSpheres(data[0]);
+                status.innerText = "Status: Animation Loaded";
+            })
+            .catch(e => {
+                status.innerText = "Error: Could not load " + animate_file;
+                status.style.color = "red";
+            });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            updateAnimation();
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        animate();
+
+    } catch (e) {
+        console.error(e);
+    }
+</script>
+</body>
+</html>
